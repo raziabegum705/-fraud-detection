@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>FraudGuard — Credit Card Fraud Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ── RESET & ROOT ───────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:        #F5F2EE;
+  --surface:   #FFFFFF;
+  --surface2:  #FAF8F5;
+  --border:    #E8E2D9;
+  --text:      #1C1917;
+  --muted:     #78716C;
+  --accent:    #DC2626;
+  --accent2:   #16A34A;
+  --accent3:   #D97706;
+  --blue:      #1D4ED8;
+  --shadow:    0 2px 16px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
+  --r:         16px;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-weight:400;
+  line-height:1.6;
+  min-height:100vh;
+}
+
+/* ── NAVBAR ─────────────────────────────────────────────── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(245,242,238,0.92);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:0 5%;
+  display:flex;align-items:center;justify-content:space-between;
+  height:68px;
+}
+.nav-brand{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Playfair Display',serif;
+  font-size:1.4rem;font-weight:900;color:var(--text);
+  text-decoration:none;letter-spacing:-0.5px;
+}
+.nav-brand .dot{
+  width:10px;height:10px;border-radius:50%;
+  background:var(--accent);
+  animation:pulse 2s ease infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+.nav-links{display:flex;gap:32px;list-style:none}
+.nav-links a{
+  text-decoration:none;color:var(--muted);
+  font-size:.9rem;font-weight:500;
+  transition:color .2s;
+}
+.nav-links a:hover{color:var(--text)}
+
+/* ── HERO ────────────────────────────────────────────────── */
+.hero{
+  padding:90px 5% 70px;
+  display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;
+  max-width:1300px;margin:0 auto;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:#FEE2E2;color:var(--accent);
+  font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  padding:6px 14px;border-radius:100px;margin-bottom:20px;
+}
+.hero-eyebrow span{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2.4rem,5vw,3.6rem);
+  font-weight:900;line-height:1.1;
+  letter-spacing:-1.5px;color:var(--text);
+  margin-bottom:20px;
+}
+h1 em{color:var(--accent);font-style:normal}
+.hero-desc{
+  color:var(--muted);font-size:1.05rem;
+  max-width:500px;margin-bottom:36px;line-height:1.8;
+}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:13px 28px;border-radius:100px;
+  font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;
+  text-decoration:none;cursor:pointer;border:none;
+  transition:all .2s;
+}
+.btn-primary{background:var(--text);color:#fff}
+.btn-primary:hover{background:#292524;transform:translateY(-2px);box-shadow:var(--shadow)}
+.btn-outline{background:transparent;color:var(--text);border:1.5px solid var(--border)}
+.btn-outline:hover{background:var(--surface);transform:translateY(-2px)}
+
+/* ── HERO VISUAL ─────────────────────────────────────────── */
+.hero-visual{position:relative}
+.card-3d{
+  background:var(--surface);border-radius:24px;
+  box-shadow:var(--shadow-lg);
+  padding:32px;position:relative;overflow:hidden;
+  border:1px solid var(--border);
+}
+.card-3d::before{
+  content:'';position:absolute;top:-60px;right:-60px;
+  width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,#FEE2E2,transparent);
+  opacity:.6;
+}
+.card-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:28px;
+}
+.card-label{font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.status-live{
+  display:flex;align-items:center;gap:6px;
+  font-size:.78rem;font-weight:600;color:var(--accent2);
+}
+.status-live::before{
+  content:'';width:7px;height:7px;border-radius:50%;
+  background:var(--accent2);
+  box-shadow:0 0 0 0 rgba(22,163,74,.4);
+  animation:livepulse 1.5s ease infinite;
+}
+@keyframes livepulse{
+  0%{box-shadow:0 0 0 0 rgba(22,163,74,.4)}
+  70%{box-shadow:0 0 0 8px transparent}
+  100%{box-shadow:0 0 0 0 transparent}
+}
+.txn-list{display:flex;flex-direction:column;gap:12px}
+.txn-row{
+  display:flex;align-items:center;gap:14px;
+  padding:12px 16px;border-radius:12px;
+  background:var(--surface2);border:1px solid var(--border);
+  animation:slideIn .4s ease both;
+}
+.txn-row:nth-child(2){animation-delay:.1s}
+.txn-row:nth-child(3){animation-delay:.2s}
+.txn-row:nth-child(4){animation-delay:.3s}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.txn-icon{
+  width:38px;height:38px;border-radius:10px;
+  display:grid;place-items:center;font-size:1.1rem;flex-shrink:0;
+}
+.txn-icon.safe{background:#DCFCE7}
+.txn-icon.fraud{background:#FEE2E2}
+.txn-icon.warn{background:#FEF3C7}
+.txn-info{flex:1}
+.txn-name{font-size:.88rem;font-weight:600;color:var(--text)}
+.txn-meta{font-size:.75rem;color:var(--muted)}
+.txn-amount{font-size:.92rem;font-weight:600}
+.txn-amount.safe{color:var(--accent2)}
+.txn-amount.fraud{color:var(--accent)}
+.badge{
+  font-size:.68rem;font-weight:700;letter-spacing:.04em;
+  padding:3px 10px;border-radius:100px;text-transform:uppercase;
+}
+.badge.safe{background:#DCFCE7;color:#15803D}
+.badge.fraud{background:#FEE2E2;color:#B91C1C}
+.badge.warn{background:#FEF3C7;color:#92400E}
+
+/* ── STATS BAR ───────────────────────────────────────────── */
+.stats-bar{
+  background:var(--surface);border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  padding:36px 5%;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:24px;max-width:none;
+}
+.stat-item{text-align:center}
+.stat-num{
+  font-family:'Playfair Display',serif;
+  font-size:2.4rem;font-weight:900;color:var(--text);
+  letter-spacing:-1px;line-height:1;
+}
+.stat-num span{color:var(--accent);font-size:1.6rem}
+.stat-label{font-size:.82rem;color:var(--muted);margin-top:4px;font-weight:500}
+
+/* ── SECTION TITLE ───────────────────────────────────────── */
+.section{padding:80px 5%;max-width:1300px;margin:0 auto}
+.section-tag{
+  font-size:.75rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:10px;
+}
+.section-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:900;
+  letter-spacing:-1px;margin-bottom:14px;
+}
+.section-sub{color:var(--muted);font-size:1rem;max-width:520px;line-height:1.8}
+
+/* ── HOW IT WORKS ────────────────────────────────────────── */
+.pipeline{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:0;
+  margin-top:52px;position:relative;
+}
+.pipeline::before{
+  content:'';position:absolute;top:36px;left:10%;right:10%;
+  height:2px;background:linear-gradient(90deg,var(--border) 0%,var(--accent) 100%);
+  z-index:0;
+}
+.pipe-step{
+  text-align:center;position:relative;z-index:1;
+  padding:0 12px;
+}
+.pipe-icon{
+  width:72px;height:72px;border-radius:20px;
+  background:var(--surface);border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;margin:0 auto 16px;
+  box-shadow:var(--shadow);
+  transition:all .3s;
+}
+.pipe-step:hover .pipe-icon{
+  border-color:var(--accent);
+  transform:translateY(-4px);
+  box-shadow:var(--shadow-lg);
+}
+.pipe-num{
+  font-size:.7rem;font-weight:700;letter-spacing:.08em;
+  color:var(--accent);text-transform:uppercase;margin-bottom:6px;
+}
+.pipe-title{font-size:.88rem;font-weight:600;color:var(--text);margin-bottom:4px}
+.pipe-desc{font-size:.75rem;color:var(--muted);line-height:1.5}
+
+/* ── DEMO CHECKER ────────────────────────────────────────── */
+.demo-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:40px;
+  margin-top:52px;align-items:start;
+}
+.form-card{
+  background:var(--surface);border-radius:var(--r);
+  border:1px solid var(--border);padding:36px;
+  box-shadow:var(--shadow);
+}
+.form-title{font-size:1.1rem;font-weight:700;margin-bottom:24px;color:var(--text)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+label{font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+input[type=number],input[type=range],select{
+  width:100%;padding:10px 14px;
+  border:1.5px solid var(--border);border-radius:10px;
+  background:var(--surface2);color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:.92rem;
+  outline:none;transition:border .2s;
+  appearance:none;
+}
+input:focus,select:focus{border-color:var(--text)}
+.toggle-group{display:flex;gap:8px}
+.toggle-btn{
+  flex:1;padding:9px;border-radius:10px;
+  border:1.5px solid var(--border);background:var(--surface2);
+  cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:500;
+  color:var(--muted);transition:all .2s;text-align:center;
+}
+.toggle-btn.active{
+  background:var(--text);color:#fff;border-color:var(--text);
+}
+.check-btn{
+  width:100%;margin-top:20px;padding:14px;
+  background:var(--accent);color:#fff;border:none;border-radius:12px;
+  font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:700;
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.check-btn:hover{background:#B91C1C;transform:translateY(-1px)}
+
+/* ── RESULT CARD ─────────────────────────────────────────── */
+.result-card{
+  background:var(--surface);border-radius:var(--r);
+  border:1px solid var(--border);padding:36px;
+  box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:24px;
+}
+.result-verdict{
+  text-align:center;padding:32px 20px;
+  border-radius:14px;
+  transition:all .4s;
+}
+.result-verdict.fraud-result{background:#FEF2F2;border:2px solid #FECACA}
+.result-verdict.safe-result{background:#F0FDF4;border:2px solid #BBF7D0}
+.result-verdict.idle-result{background:var(--surface2);border:2px solid var(--border)}
+.verdict-icon{font-size:3.2rem;margin-bottom:12px}
+.verdict-text{
+  font-family:'Playfair Display',serif;
+  font-size:1.6rem;font-weight:900;letter-spacing:-.5px;
+}
+.verdict-sub{font-size:.88rem;color:var(--muted);margin-top:6px}
+
+.gauge-wrap{margin:4px 0}
+.gauge-label{
+  display:flex;justify-content:space-between;
+  font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:8px;
+}
+.gauge-bar{
+  height:10px;border-radius:100px;
+  background:var(--surface2);border:1px solid var(--border);overflow:hidden;
+}
+.gauge-fill{
+  height:100%;border-radius:100px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent3),var(--accent));
+  transition:width .8s cubic-bezier(.34,1.56,.64,1);
+  width:0%;
+}
+.risk-chips{display:flex;gap:8px;flex-wrap:wrap}
+.risk-chip{
+  padding:5px 14px;border-radius:100px;
+  font-size:.75rem;font-weight:600;
+  border:1px solid var(--border);color:var(--muted);
+  background:var(--surface2);
+}
+.risk-chip.active-low{background:#DCFCE7;color:#15803D;border-color:#BBF7D0}
+.risk-chip.active-med{background:#FEF3C7;color:#92400E;border-color:#FDE68A}
+.risk-chip.active-high{background:#FEE2E2;color:#B91C1C;border-color:#FECACA}
+
+/* ── FEATURES SECTION ────────────────────────────────────── */
+.features-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:24px;margin-top:52px;
+}
+.feat-card{
+  background:var(--surface);border-radius:var(--r);
+  border:1px solid var(--border);padding:28px;
+  box-shadow:var(--shadow);
+  transition:all .3s;
+}
+.feat-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.feat-emoji{font-size:1.8rem;margin-bottom:16px}
+.feat-title{font-size:1rem;font-weight:700;margin-bottom:8px;color:var(--text)}
+.feat-desc{font-size:.875rem;color:var(--muted);line-height:1.7}
+
+/* ── TECH STACK ──────────────────────────────────────────── */
+.tech-strip{
+  display:flex;flex-wrap:wrap;gap:12px;
+  margin-top:48px;justify-content:center;
+}
+.tech-pill{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:100px;
+  background:var(--surface);border:1.5px solid var(--border);
+  font-size:.85rem;font-weight:600;color:var(--text);
+  box-shadow:var(--shadow);
+  transition:all .2s;
+}
+.tech-pill:hover{border-color:var(--text);transform:translateY(-2px)}
+.tech-pill .ti{font-size:1.1rem}
+
+/* ── FOOTER ──────────────────────────────────────────────── */
+footer{
+  border-top:1px solid var(--border);
+  padding:40px 5%;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:16px;
+}
+.foot-brand{
+  font-family:'Playfair Display',serif;
+  font-size:1.1rem;font-weight:900;color:var(--text);
+}
+.foot-links{display:flex;gap:24px;list-style:none}
+.foot-links a{font-size:.85rem;color:var(--muted);text-decoration:none;transition:color .2s}
+.foot-links a:hover{color:var(--text)}
+.foot-copy{font-size:.78rem;color:var(--muted)}
+
+/* ── ANIMATIONS ──────────────────────────────────────────── */
+.fade-up{
+  opacity:0;transform:translateY(24px);
+  transition:opacity .6s ease,transform .6s ease;
+}
+.fade-up.visible{opacity:1;transform:translateY(0)}
+
+/* ── RESPONSIVE ──────────────────────────────────────────── */
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;gap:40px}
+  .stats-bar{grid-template-columns:repeat(2,1fr)}
+  .pipeline{grid-template-columns:repeat(3,1fr)}
+  .pipeline::before{display:none}
+  .demo-grid{grid-template-columns:1fr}
+  .features-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .stats-bar{grid-template-columns:1fr 1fr}
+  .features-grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .nav-links{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ── NAVBAR ──────────────────────────────────────────────── -->
+<nav>
+  <a class="nav-brand" href="#">
+    <span class="dot"></span> FraudGuard
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#demo">Live Demo</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#tech">Tech Stack</a></li>
+  </ul>
+  <a class="btn btn-outline" href="https://github.com/" target="_blank">⭐ GitHub</a>
+</nav>
+
+<!-- ── HERO ────────────────────────────────────────────────── -->
+<section style="max-width:1300px;margin:0 auto;padding:0">
+<div class="hero">
+  <div class="hero-text fade-up">
+    <div class="hero-eyebrow"><span></span> ML · Banking · NLP</div>
+    <h1>Detect <em>Fraud</em> Before It Strikes</h1>
+    <p class="hero-desc">
+      An end-to-end Machine Learning system that analyzes credit card transactions
+      in real time — flagging suspicious activity with high precision using
+      Random Forest &amp; SMOTE oversampling.
+    </p>
+    <div class="hero-actions">
+      <a href="#demo" class="btn btn-primary">🔍 Try Live Demo</a>
+      <a href="#how"  class="btn btn-outline">Learn How It Works</a>
+    </div>
+  </div>
+
+  <div class="hero-visual fade-up" style="animation-delay:.15s">
+    <div class="card-3d">
+      <div class="card-header">
+        <span class="card-label">Recent Transactions</span>
+        <span class="status-live">Live Feed</span>
+      </div>
+      <div class="txn-list">
+        <div class="txn-row">
+          <div class="txn-icon safe">🛒</div>
+          <div class="txn-info">
+            <div class="txn-name">Amazon Purchase</div>
+            <div class="txn-meta">14:23 · ₹1,240 · Domestic</div>
+          </div>
+          <span class="badge safe">Safe</span>
+        </div>
+        <div class="txn-row">
+          <div class="txn-icon fraud">⚠️</div>
+          <div class="txn-info">
+            <div class="txn-name">Overseas ATM</div>
+            <div class="txn-meta">02:17 · ₹48,500 · Foreign</div>
+          </div>
+          <span class="badge fraud">Fraud</span>
+        </div>
+        <div class="txn-row">
+          <div class="txn-icon safe">🍕</div>
+          <div class="txn-info">
+            <div class="txn-name">Swiggy Order</div>
+            <div class="txn-meta">19:45 · ₹320 · Online</div>
+          </div>
+          <span class="badge safe">Safe</span>
+        </div>
+        <div class="txn-row">
+          <div class="txn-icon warn">🔄</div>
+          <div class="txn-info">
+            <div class="txn-name">Unknown Merchant</div>
+            <div class="txn-meta">03:55 · ₹8,900 · Online</div>
+          </div>
+          <span class="badge warn">Review</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── STATS BAR ────────────────────────────────────────────── -->
+<div class="stats-bar fade-up">
+  <div class="stat-item">
+    <div class="stat-num">97<span>%</span></div>
+    <div class="stat-label">Detection Accuracy</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">5K<span>+</span></div>
+    <div class="stat-label">Transactions Trained</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">10<span>+</span></div>
+    <div class="stat-label">ML Features Used</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">3<span>×</span></div>
+    <div class="stat-label">Risk Levels</div>
+  </div>
+</div>
+
+<!-- ── HOW IT WORKS ─────────────────────────────────────────── -->
+<section class="section fade-up" id="how">
+  <div class="section-tag">Pipeline</div>
+  <div class="section-title">How It Works</div>
+  <p class="section-sub">Five clean steps from raw transaction data to a fraud alert — every layer explained.</p>
+
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-icon">📥</div>
+      <div class="pipe-num">Step 01</div>
+      <div class="pipe-title">Data Ingestion</div>
+      <div class="pipe-desc">CSV transactions loaded via Pandas (real or synthetic data)</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🧹</div>
+      <div class="pipe-num">Step 02</div>
+      <div class="pipe-title">Preprocessing</div>
+      <div class="pipe-desc">Feature engineering — log-amount, risk-hour, foreign flag</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">⚖️</div>
+      <div class="pipe-num">Step 03</div>
+      <div class="pipe-title">SMOTE Balance</div>
+      <div class="pipe-desc">Oversample minority (fraud) class to fix class imbalance</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🌲</div>
+      <div class="pipe-num">Step 04</div>
+      <div class="pipe-title">Random Forest</div>
+      <div class="pipe-desc">200-tree ensemble trained on balanced, scaled features</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🚨</div>
+      <div class="pipe-num">Step 05</div>
+      <div class="pipe-title">Fraud Alert</div>
+      <div class="pipe-desc">Probability score → Low / Medium / High risk classification</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── LIVE DEMO ─────────────────────────────────────────────── -->
+<section style="background:var(--surface2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+<div class="section fade-up" id="demo">
+  <div class="section-tag">Interactive</div>
+  <div class="section-title">Transaction Checker</div>
+  <p class="section-sub">Enter transaction details below to simulate how the model evaluates fraud risk.</p>
+
+  <div class="demo-grid">
+    <!-- FORM -->
+    <div class="form-card">
+      <div class="form-title">🧾 Transaction Details</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Amount (₹)</label>
+          <input type="number" id="f-amount" value="250" min="1" max="500000"/>
+        </div>
+        <div class="field">
+          <label>Hour (0–23)</label>
+          <input type="number" id="f-hour" value="14" min="0" max="23"/>
+        </div>
+        <div class="field">
+          <label>Cardholder Age</label>
+          <input type="number" id="f-age" value="32" min="18" max="90"/>
+        </div>
+        <div class="field">
+          <label>Txns in Last Hour</label>
+          <input type="number" id="f-ntxn" value="1" min="0" max="30"/>
+        </div>
+        <div class="field">
+          <label>Distance from Home (km)</label>
+          <input type="number" id="f-dist" value="8" min="0" max="10000"/>
+        </div>
+        <div class="field">
+          <label>Merchant Risk Score</label>
+          <input type="number" id="f-mrisk" value="0.1" min="0" max="1" step="0.01"/>
+        </div>
+
+        <div class="field">
+          <label>Foreign Transaction</label>
+          <div class="toggle-group">
+            <div class="toggle-btn active" id="t-foreign-no"  onclick="setToggle('foreign','no')">No</div>
+            <div class="toggle-btn"        id="t-foreign-yes" onclick="setToggle('foreign','yes')">Yes</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Online Transaction</label>
+          <div class="toggle-group">
+            <div class="toggle-btn active" id="t-online-no"  onclick="setToggle('online','no')">No</div>
+            <div class="toggle-btn"        id="t-online-yes" onclick="setToggle('online','yes')">Yes</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="check-btn" onclick="analyzeTransaction()">
+        🔍 Analyse Transaction
+      </button>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-card">
+      <div class="result-verdict idle-result" id="verdict-box">
+        <div class="verdict-icon">🏦</div>
+        <div class="verdict-text" style="color:var(--muted)">Awaiting Analysis</div>
+        <div class="verdict-sub">Fill in the form and click Analyse</div>
+      </div>
+
+      <div>
+        <div class="gauge-label">
+          <span>Fraud Probability</span>
+          <span id="gauge-pct">—</span>
+        </div>
+        <div class="gauge-bar"><div class="gauge-fill" id="gauge-fill"></div></div>
+      </div>
+
+      <div>
+        <div style="font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px">Risk Level</div>
+        <div class="risk-chips">
+          <div class="risk-chip" id="chip-low">🟢 LOW</div>
+          <div class="risk-chip" id="chip-med">🟡 MEDIUM</div>
+          <div class="risk-chip" id="chip-high">🔴 HIGH</div>
+        </div>
+      </div>
+
+      <div id="detail-block" style="display:none;font-size:.85rem;color:var(--muted);line-height:1.8;background:var(--surface2);border-radius:10px;padding:16px;border:1px solid var(--border)"></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── FEATURES ──────────────────────────────────────────────── -->
+<section class="section fade-up" id="features">
+  <div class="section-tag">Capabilities</div>
+  <div class="section-title">What This Project Demonstrates</div>
+  <p class="section-sub">Industry-relevant skills for Data Science, ML Engineering, and Banking Analytics roles.</p>
+
+  <div class="features-grid">
+    <div class="feat-card">
+      <div class="feat-emoji">⚖️</div>
+      <div class="feat-title">Class Imbalance Handling</div>
+      <div class="feat-desc">SMOTE oversampling ensures the model learns from rare fraud cases without bias towards the majority class.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-emoji">🌲</div>
+      <div class="feat-title">Ensemble Learning</div>
+      <div class="feat-desc">200-tree Random Forest with balanced class weights delivers high precision-recall on imbalanced data.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-emoji">🔧</div>
+      <div class="feat-title">Feature Engineering</div>
+      <div class="feat-desc">Log-transform of amounts, high-risk hour flag, and merchant risk score improve model signal quality.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-emoji">📊</div>
+      <div class="feat-title">Evaluation Metrics</div>
+      <div class="feat-desc">ROC-AUC, Precision-Recall, Confusion Matrix — proper metrics for imbalanced classification tasks.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-emoji">🧪</div>
+      <div class="feat-title">Synthetic Data Simulation</div>
+      <div class="feat-desc">Realistic fraud patterns simulated without needing access to real banking systems — perfect for students.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-emoji">🚀</div>
+      <div class="feat-title">End-to-End Pipeline</div>
+      <div class="feat-desc">Data generation → preprocessing → training → prediction → dashboard. One command runs everything.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TECH STACK ────────────────────────────────────────────── -->
+<section style="background:var(--surface2);border-top:1px solid var(--border)">
+<div class="section fade-up" id="tech">
+  <div class="section-tag">Stack</div>
+  <div class="section-title">Built With</div>
+  <p class="section-sub">Industry-standard tools used by Data Science and ML Engineering teams.</p>
+  <div class="tech-strip">
+    <div class="tech-pill"><span class="ti">🐍</span> Python 3.10+</div>
+    <div class="tech-pill"><span class="ti">🐼</span> Pandas</div>
+    <div class="tech-pill"><span class="ti">🔢</span> NumPy</div>
+    <div class="tech-pill"><span class="ti">🤖</span> Scikit-learn</div>
+    <div class="tech-pill"><span class="ti">⚖️</span> imbalanced-learn</div>
+    <div class="tech-pill"><span class="ti">🌲</span> Random Forest</div>
+    <div class="tech-pill"><span class="ti">📊</span> Matplotlib</div>
+    <div class="tech-pill"><span class="ti">🎨</span> Seaborn</div>
+    <div class="tech-pill"><span class="ti">🌐</span> HTML/CSS/JS</div>
+    <div class="tech-pill"><span class="ti">🐙</span> GitHub</div>
+  </div>
+</div>
+</section>
+
+<!-- ── FOOTER ────────────────────────────────────────────────── -->
+<footer>
+  <div class="foot-brand">FraudGuard</div>
+  <ul class="foot-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#tech">Stack</a></li>
+    <li><a href="https://github.com/" target="_blank">GitHub</a></li>
+  </ul>
+  <div class="foot-copy">Built as a student ML portfolio project</div>
+</footer>
+
+<script>
+/* ── TOGGLE BUTTONS ──── */
+const toggleState = {foreign:'no', online:'no'}
+function setToggle(name, val){
+  toggleState[name] = val
+  document.getElementById(`t-${name}-no`).classList.toggle('active', val==='no')
+  document.getElementById(`t-${name}-yes`).classList.toggle('active', val==='yes')
+}
+
+/* ── SCROLL ANIMATIONS ── */
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible') })
+},{threshold:0.1})
+document.querySelectorAll('.fade-up').forEach(el=>obs.observe(el))
+
+/* ── FRAUD ANALYSIS (rule-based simulation) ── */
+function analyzeTransaction(){
+  const amount   = +document.getElementById('f-amount').value
+  const hour     = +document.getElementById('f-hour').value
+  const age      = +document.getElementById('f-age').value
+  const ntxn     = +document.getElementById('f-ntxn').value
+  const dist     = +document.getElementById('f-dist').value
+  const mrisk    = +document.getElementById('f-mrisk').value
+  const foreign  = toggleState.foreign==='yes' ? 1 : 0
+  const online   = toggleState.online ==='yes' ? 1 : 0
+
+  // Rule-based probability estimate (mirrors the ML logic)
+  let score = 0
+  if(amount > 1000)         score += 0.20
+  if(amount > 5000)         score += 0.15
+  if(hour < 5 || hour > 22) score += 0.20
+  if(ntxn > 5)              score += 0.15
+  if(ntxn > 10)             score += 0.10
+  if(dist > 100)            score += 0.10
+  if(dist > 500)            score += 0.10
+  if(foreign)               score += 0.15
+  if(online && foreign)     score += 0.10
+  if(mrisk > 0.6)           score += 0.20
+  if(mrisk > 0.8)           score += 0.10
+  score = Math.min(score, 0.98)
+
+  const pct  = Math.round(score * 100)
+  const risk = pct > 65 ? 'HIGH' : pct > 35 ? 'MEDIUM' : 'LOW'
+  const fraud = pct > 50
+
+  // Update verdict
+  const vbox = document.getElementById('verdict-box')
+  vbox.className = 'result-verdict ' + (fraud ? 'fraud-result' : 'safe-result')
+  vbox.innerHTML = `
+    <div class="verdict-icon">${fraud ? '🚨' : '✅'}</div>
+    <div class="verdict-text" style="color:${fraud ? 'var(--accent)' : 'var(--accent2)'}">
+      ${fraud ? 'Fraud Detected' : 'Transaction Safe'}
+    </div>
+    <div class="verdict-sub">${fraud ? 'This transaction shows high-risk signals' : 'No suspicious patterns detected'}</div>
+  `
+
+  // Gauge
+  document.getElementById('gauge-pct').textContent = pct + '%'
+  document.getElementById('gauge-fill').style.width = pct + '%'
+
+  // Risk chips
+  document.getElementById('chip-low').className  = 'risk-chip' + (risk==='LOW'    ? ' active-low'  : '')
+  document.getElementById('chip-med').className  = 'risk-chip' + (risk==='MEDIUM' ? ' active-med'  : '')
+  document.getElementById('chip-high').className = 'risk-chip' + (risk==='HIGH'   ? ' active-high' : '')
+
+  // Detail block
+  const reasons = []
+  if(amount > 1000)          reasons.push(`💰 High amount ₹${amount.toLocaleString()}`)
+  if(hour < 5 || hour > 22) reasons.push(`🌙 Unusual hour: ${hour}:00`)
+  if(ntxn > 5)               reasons.push(`🔄 ${ntxn} transactions in last hour`)
+  if(dist > 100)             reasons.push(`📍 Distance from home: ${dist} km`)
+  if(foreign)                reasons.push('🌍 Foreign transaction')
+  if(mrisk > 0.6)            reasons.push(`⚠️ High merchant risk: ${mrisk}`)
+
+  const db = document.getElementById('detail-block')
+  db.style.display = 'block'
+  db.innerHTML = reasons.length
+    ? '<strong style="color:var(--text)">Risk Signals Detected:</strong><br>' + reasons.join('<br>')
+    : '✅ No significant risk signals found for this transaction.'
+}
+</script>
+</body>
+</html>
